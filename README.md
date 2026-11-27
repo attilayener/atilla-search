@@ -51,7 +51,7 @@ sistem gerçek sonuçlar gösterir.
 ## Özellikler
 
 - **Doğal dil sorgusu**: "Samsun'daki dönerciler" → intent/konu/şehir/site-türü/dil otomatik çıkarımı
-- **Otomatik başlangıç URL keşfi**: OSM Overpass (işletme siteleri), Common Crawl URL index, sitemap, recursive link keşfi
+- **Otomatik başlangıç URL keşfi**: web arama motoru tohumları (DuckDuckGo / Google CSE / SearXNG / Brave — pluggable), OSM Overpass (işletme siteleri), Common Crawl URL index, sitemap, recursive link keşfi
 - **Keşif zinciri (referrer takibi)**: her URL'in hangi sayfadan bulunduğu kaydedilir; `/admin/discovery-chain?url=...` endpoint'i zinciri tohuma kadar geriye yürür — siteden siteye sıçrama görünür hale gelir
 - **Domain başına sayfa sınırı** (`max_pages_per_domain`, öntanımlı 50): büyük bir site crawl bütçesinin tamamını yemesin; limit dolunca kalan URL'ler `capped` durumuna geçer
 - **Query-aware crawling**: frontier önceliği sorgu ilintisi + konum + site türü + derinlik sinyalleriyle hesaplanır
@@ -216,9 +216,11 @@ geçerli kalır (kalıcı kontrol).
 
 ## Crawler Nasıl Çalışıyor?
 
-1. **Discovery** (Python, arka planda): OSM Overpass'te seçilen şehirdeki
+1. **Discovery** (Python, arka planda): web arama motoru (öntanımlı
+   DuckDuckGo; Google CSE/SearXNG/Brave anahtarla) — sorgunun ilk ~10 sonucu
+   en yüksek öncelikli tohumlar (95) olur; OSM Overpass'te seçilen şehirdeki
    `website` etiketli işletmeler; Common Crawl URL index'inden kurumsal
-   desenler (`*.samsun.bel.tr`) ve OSM domain'lerinin bilinen sayfaları;
+   desenler (`*.samsun.bel.tr`) ve tohum domain'lerinin bilinen sayfaları;
    sitemap.xml. Sonuçlar frontier'a girer — **doğrudan index'e yazılmaz**.
 2. **Frontier** (SQLite): her URL öncelik puanıyla kuyruklanır
    (sorgu ilintisi + konum + site türü + OSM koordinat bonusu − derinlik cezası)
