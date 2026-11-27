@@ -1,0 +1,34 @@
+# Rust
+/target/
+debug/
+release/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Veri dizini: SQLite + Tantivy + loglar (buyuk veri kaynak koddan ayri)
+/data/
+data-test/
+frontend/data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Gecici
+*.tmp
+*.log

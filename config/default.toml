@@ -1,0 +1,99 @@
+# ============================================================
+# ATILLA ARAMA - Varsayilan Yapilandirma
+# ============================================================
+# Tum onemli davranislar bu dosyadan degistirilebilir.
+# Ortam degiskeni ATILLA_CONFIG ile baska bir dosya belirtilebilir.
+
+# Buyuk veri kaynak koddan ayri tutulur. SQLite + Tantivy + loglar burada olur.
+# Ham HTML / resim / video / PDF / arsiv ASLA buraya yazilmaz.
+data_dir = "data"
+
+# Rust daemon (crawler + search) HTTP ayarlari
+server_host = "127.0.0.1"
+server_port = 8900
+
+# Sorgu modu (samsun odakli baslangic icin "samsun", genel icin "global")
+mode = "samsun"
+
+# Bu puanin altindaki sayfalar indekslenmez (query-aware crawling esigi)
+min_relevance_score = 5.0
+
+# Arama sonuclarinda ayni domain icin maksimum sonuc sayisi (ilk sayfa)
+max_results_per_domain = 2
+
+# Sayfa basina sonuc sayisi
+max_results = 100
+
+# Graceful shutdown timeout (saniye)
+shutdown_timeout_seconds = 30
+
+[index]
+# Tantivy yazici icin RAM tamponu (MB)
+writer_heap_mb = 64
+# Pozisyon bilgisi indekslenmez (disk tasarrufu) - frekans acik kalir (BM25)
+index_positions = false
+# Kaç dokümanda bir commit
+commit_every_docs = 50
+# Kaç saniyede bir commit
+commit_interval_secs = 10
+
+[crawler]
+max_pages = 1000
+max_depth = 3
+max_html_response_mb = 2
+
+# Politeness
+global_concurrency = 32
+per_domain_concurrency = 2
+request_delay_ms = 1000
+request_timeout_seconds = 15
+max_redirects = 5
+max_retries = 3
+idle_exit_seconds = 60
+
+# Bir domain'in tek crawl'da tarayabilecegi maksimum sayfa sayisi.
+# Buyuk bir sitenin (100+ sayfali kurumsal site) crawl butcesinin
+# tamamini yemesini engeller; arama zamanindaki domain cesitliligiyle
+# tamamlar. 0 = sinirsiz.
+max_pages_per_domain = 50
+
+# robots.txt saygisi
+respect_robots = true
+
+# KALICI DEPOLAMA KAPALARI - bu proje icin daima false olmali.
+# Ham HTML, resim, video, ses, PDF, arsiv asla diske yazilmaz.
+store_raw_html = false
+store_body = false
+store_images = false
+store_videos = false
+store_audio = false
+store_pdfs = false
+store_archives = false
+
+user_agent = "AtillaSearch/0.1 (+https://example.invalid; Windows 11; yalnizca text/html tarar)"
+
+[events]
+# Canli olay tamponu siniri (diskte sinirsiz saklanmaz, eski olaylar atilir)
+max_events_in_memory = 5000
+
+[discovery]
+# OSM Overpass mirror'lari (sirayla denenir; ilk calisan kullanilir)
+overpass_endpoints = [
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
+overpass_timeout_seconds = 20
+overpass_max_results = 300
+
+# Common Crawl
+commoncrawl_collinfo_url = "https://index.commoncrawl.org/collinfo.json"
+commoncrawl_timeout_seconds = 25
+commoncrawl_max_urls = 2000
+
+# Sitemap
+sitemap_max_urls_per_domain = 1000
+sitemap_timeout_seconds = 15
+
+

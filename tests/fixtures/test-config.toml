@@ -1,0 +1,20 @@
+# SADECE TEST KONFIGURASYONU - localhost test sunucusuna izin verir.
+# Uretimde asla kullanmayin (SSRF korumasi devre disi kalir).
+
+data_dir = "data-test"
+min_relevance_score = 0.0
+
+[crawler]
+max_pages = 20
+max_depth = 2
+allow_private_hosts = true
+request_delay_ms = 0
+per_domain_concurrency = 4
+global_concurrency = 8
+request_timeout_seconds = 5
+idle_exit_seconds = 3
+respect_robots = true
+
+[index]
+commit_every_docs = 10
+commit_interval_secs = 2

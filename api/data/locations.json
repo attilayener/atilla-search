@@ -1,0 +1,66 @@
+{
+  "countries": {
+    "turkiye": {"tr": "Türkiye", "en": "Turkey", "de": "Türkei", "tld": [".tr", ".com.tr"], "lang": "tr"},
+    "almanya": {"tr": "Almanya", "en": "Germany", "de": "Deutschland", "tld": [".de"], "lang": "de"},
+    "avusturya": {"tr": "Avusturya", "en": "Austria", "de": "Österreich", "tld": [".at"], "lang": "de"},
+    "isvicre": {"tr": "İsviçre", "en": "Switzerland", "de": "Schweiz", "tld": [".ch"], "lang": "de"},
+    "hollanda": {"tr": "Hollanda", "en": "Netherlands", "tld": [".nl"], "lang": "nl"},
+    "abd": {"tr": "Amerika", "en": "United States", "tld": [".com", ".us"], "lang": "en"},
+    "ingiltere": {"tr": "İngiltere", "en": "United Kingdom", "tld": [".uk", ".co.uk"], "lang": "en"}
+  },
+  "cities": {
+    "samsun": {
+      "country": "turkiye", "region": "Samsun", "lang": "tr",
+      "districts": ["Atakum", "İlkadım", "Canik", "Tekkeköy", "Bafra", "Çarşamba", "Terme", "Vezirköprü", "Alaçam", "19 Mayıs", "Havza", "Ladik", "Kavak", "Salıpazarı", "Ayvacık", "Asarcık", "Yakakent"],
+      "osm_bbox": [35.75, 40.85, 37.20, 41.75],
+      "aliases": ["samsun"]
+    },
+    "istanbul": {"country": "turkiye", "region": "İstanbul", "lang": "tr", "districts": ["Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Bakırköy", "Sarıyer"], "aliases": ["istanbul"]},
+    "ankara": {"country": "turkiye", "region": "Ankara", "lang": "tr", "districts": ["Çankaya", "Keçiören", "Yenimahalle"], "aliases": ["ankara"]},
+    "izmir": {"country": "turkiye", "region": "İzmir", "lang": "tr", "districts": ["Bornova", "Karşıyaka", "Buca"], "aliases": ["izmir"]},
+    "bursa": {"country": "turkiye", "region": "Bursa", "lang": "tr", "districts": [], "aliases": ["bursa"]},
+    "trabzon": {"country": "turkiye", "region": "Trabzon", "lang": "tr", "districts": ["Ortahisar", "Akçaabat"], "aliases": ["trabzon"]},
+    "ordu": {"country": "turkiye", "region": "Ordu", "lang": "tr", "districts": ["Altınordu"], "aliases": ["ordu"]},
+    "amasya": {"country": "turkiye", "region": "Amasya", "lang": "tr", "districts": [], "aliases": ["amasya"]},
+    "corum": {"country": "turkiye", "region": "Çorum", "lang": "tr", "districts": [], "aliases": ["çorum", "corum"]},
+    "sinop": {"country": "turkiye", "region": "Sinop", "lang": "tr", "districts": [], "aliases": ["sinop"]},
+    "kocaeli": {"country": "turkiye", "region": "Kocaeli", "lang": "tr", "districts": ["İzmit", "Gebze"], "aliases": ["kocaeli", "izmit"]},
+    "hamburg": {"country": "almanya", "region": "Hamburg", "lang": "de", "districts": ["Altona", "Harvestehude", "St. Pauli"], "aliases": ["hamburg"]},
+    "berlin": {"country": "almanya", "region": "Berlin", "lang": "de", "districts": ["Mitte", "Kreuzberg", "Charlottenburg"], "aliases": ["berlin"]},
+    "munih": {"country": "almanya", "region": "Bayern", "lang": "de", "districts": [], "aliases": ["münih", "munih", "munchen", "münchen", "munich"]},
+    "koln": {"country": "almanya", "region": "Nordrhein-Westfalen", "lang": "de", "districts": [], "aliases": ["koln", "köln", "cologne"]},
+    "frankfurt": {"country": "almanya", "region": "Hessen", "lang": "de", "districts": [], "aliases": ["frankfurt"]},
+    "stuttgart": {"country": "almanya", "region": "Baden-Württemberg", "lang": "de", "districts": [], "aliases": ["stuttgart"]},
+    "dusseldorf": {"country": "almanya", "region": "Nordrhein-Westfalen", "lang": "de", "districts": [], "aliases": ["düsseldorf", "dusseldorf"]},
+    "bremen": {"country": "almanya", "region": "Bremen", "lang": "de", "districts": [], "aliases": ["bremen"]},
+    "dresden": {"country": "almanya", "region": "Sachsen", "lang": "de", "districts": [], "aliases": ["dresden"]},
+    "leipzig": {"country": "almanya", "region": "Sachsen", "lang": "de", "districts": [], "aliases": ["leipzig"]},
+    "hanover": {"country": "almanya", "region": "Niedersachsen", "lang": "de", "districts": [], "aliases": ["hannover", "hanover"]},
+    "nurnberg": {"country": "almanya", "region": "Bayern", "lang": "de", "districts": [], "aliases": ["nürnberg", "nurnberg", "nuremberg"]}
+  },
+  "topic_synonyms": {
+    "döner": ["restoran", "kebap", "ızgara", "lokanta", "yemek", "grill", "doner", "kebab"],
+    "hamburger": ["burger", "restoran", "fast food", "restaurant"],
+    "pizza": ["pizzeria", "restoran", "italyan"],
+    "kahve": ["kafe", "cafe", "coffee", "coffeeshop"],
+    "otel": ["konaklama", "hotel", "pansiyon"],
+    "fotoğrafçılık": ["fotoğraf", "foto", "photography", "kamera"],
+    "üniversite": ["eğitim", "fakülte", "akademik", "university"],
+    "lojistik": ["nakliye", "taşımacılık", "transport", "kargo"],
+    "yazılım": ["software", "programlama", "development", "bilgisayar"]
+  },
+  "site_type_keywords": {
+    "business": ["firma", "şirket", "işletme", "servis", "hizmet", "kurumsal", "company"],
+    "restaurant": ["restoran", "dönerci", "kebapçı", "lokanta", "kafe", "kahvehane", "cafe", "restoration", "bistro"],
+    "hotel": ["otel", "pansiyon", "butik otel", "hotel"],
+    "personal": ["kişisel", "blog", "web günlüğü", "hakkımda", "kişisel site"],
+    "portfolio": ["portföy", "portfoy", "portfolio", "çalışmalarım"],
+    "news": ["haber", "gazete", "son dakika", "news"],
+    "documentation": ["dokümantasyon", "tutorial", "öğretici", "rehber", "guide", "docs", "api", "nasıl yapılır"],
+    "education": ["üniversite", "fakülte", "okul", "ders", "eğitim", "akademik"],
+    "government": ["belediye", "valilik", "bakanlık", "kurum", "resmi"],
+    "ecommerce": ["mağaza", "satış", "alışveriş", "e-ticaret", "shop", "mağaza"]
+  },
+  "business_intent_terms": ["döner", "doner", "restoran", "kebap", "hamburger", "burger", "pizza", "kahve", "kafe", "otel", "kuaför", "berber", "eczane", "market", "firma", "şirket", "lojistik", "tamirci", "avukat", "doktor", "dişçi", "restoranlar", "dönerciler", "mekanlar", "yerler"],
+  "informational_intent_terms": ["tutorial", "nedir", "nasıl", "dokümantasyon", "rehber", "guide", "örnek", "eğitim", "kurs", "python", "javascript", "rust", "programming"]
+}
