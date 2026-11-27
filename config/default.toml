@@ -96,4 +96,30 @@ commoncrawl_max_urls = 2000
 sitemap_max_urls_per_domain = 1000
 sitemap_timeout_seconds = 15
 
+# Web arama tohum kaynagi: sorgu bir arama motoruna sorulur, ilk N sonuc
+# yuksek oncelikli TOHUM olarak frontier'a girer; ardindan recursive link
+# kesfi devralir. Tohumlar gercek bir arama motorunun ilgililik karariyla
+# secildiginden konu disi sitelere (DarkOrbit gibi) siramayi azaltir.
+#
+# backend = "auto"  -> sirasiyla dener: google (anahtar varsa) -> searxng
+#                      (url varsa) -> brave (anahtar varsa) -> duckduckgo
+# backend = "google" | "searxng" | "brave" | "duckduckgo" | "off"
+websearch_enabled = true
+websearch_backend = "auto"
+websearch_max_results = 10
+websearch_timeout_seconds = 15
+
+# Google Custom Search JSON API (resmi; 100 sorgu/gun ucretsiz)
+# Anahtarlar bos ise bu backend atlanir. Olusturma:
+#   1) https://console.cloud.google.com -> Custom Search API etkinlestir + API key
+#   2) https://cse.google.com -> "Tum web'de ara" secili motor olustur -> CX al
+google_api_key = ""
+google_cx = ""
+
+# SearXNG (lokal metasearch; Docker: docker run -d -p 8888:8080 searxng/searxng)
+searxng_url = ""
+
+# Brave Search API (resmi; ayda 2000 sorgu ucretsiz)
+brave_api_key = ""
+
 

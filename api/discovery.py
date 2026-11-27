@@ -395,6 +395,212 @@ async def sitemap_discovery(seed_domains: list[str], max_urls: int = 500) -> lis
 
 
 # ---------------------------------------------------------------------------
+# Web arama tohumlari (Google CSE / SearXNG / Brave / DuckDuckGo)
+# ---------------------------------------------------------------------------
+
+_DDG_UDDG_RE = re.compile(r"uddg=([^&\"'<\s]+)")
+
+
+def _websearch_query(interpretation: dict, strategy: dict) -> str:
+    """Arama motoruna gonderilecek sorgu metnini olustur.
+
+    Konu terimleri + (yerel aramada) sehir. Stratejideki genisletilmis
+    es anlamlilarin hepsini degil, ilk birkacini kullanir (arama motoru
+    uzun sorgulari sevmez).
+    """
+    terms = [t for t in (strategy.get("target_terms") or []) if t][:4]
+    city = interpretation.get("city") or interpretation.get("region")
+    parts = terms + ([city] if city else [])
+    return " ".join(parts).strip()
+
+
+def _select_websearch_backend(cfg: dict) -> str:
+    """config'e gore backend secimi. 'auto': anahtarli olanlar once,
+    hicbiri yoksa anahtarsiz DuckDuckGo."""
+    d = cfg.get("discovery", {})
+    backend = str(d.get("websearch_backend") or "auto").strip().lower()
+    if backend in ("off", "disabled", "false", "no"):
+        return "off"
+    if backend != "auto":
+        return backend
+    if d.get("google_api_key") and d.get("google_cx"):
+        return "google"
+    if d.get("searxng_url"):
+        return "searxng"
+    if d.get("brave_api_key"):
+        return "brave"
+    return "duckduckgo"
+
+
+async def _ws_google(cfg: dict, query: str, max_results: int, timeout: float) -> list[str]:
+    """Google Custom Search JSON API (resmi; API key + CX gerekir)."""
+    d = cfg["discovery"]
+    async with httpx.AsyncClient(timeout=timeout, headers={"User-Agent": BROWSER_UA}) as client:
+        resp = await client.get(
+            "https://www.googleapis.com/customsearch/v1",
+            params={
+                "key": d["google_api_key"],
+                "cx": d["google_cx"],
+                "q": query,
+                "num": min(max_results, 10),  # API siniri
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    return [it["link"] for it in data.get("items", []) if it.get("link")]
+
+
+async def _ws_duckduckgo(cfg: dict, query: str, max_results: int, timeout: float) -> list[str]:
+    """DuckDuckGo HTML arayuzu (anahtar gerektirmez).
+
+    Sonuc linkleri iki formatta olabilir: eski /l/?uddg=<encoded> yonlendirmesi
+    veya yeni dogrudan href. Ikisi de cozulur. Not: resmi bir API degildir;
+    HTML formati degisirse bozulur (pluggable yapi icinde degistirilebilir).
+    """
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        headers={"User-Agent": BROWSER_UA},
+        follow_redirects=True,
+    ) as client:
+        resp = await client.post("https://html.duckduckgo.com/html/", data={"q": query})
+        if resp.status_code != 200:
+            return []
+    return _parse_ddg_html(resp.text)[:max_results]
+
+
+# Sonuc linki: <a ... class="result__a" ... href="URL">...</a>
+_DDG_RESULT_A_RE = re.compile(
+    r'<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"', re.IGNORECASE
+)
+
+
+def _ddg_resolve(href: str) -> str | None:
+    """Bir DDG sonuc href'ini gercek URL'ye cevirir.
+
+    - Eski format: //duckduckgo.com/l/?uddg=<encoded>&rut=... -> uddg cozulur
+    - Yeni format: dogrudan https://... linki
+    - DDG ic sayfalari (yardim, ayarlar...) -> None
+    """
+    href = href.strip()
+    if "uddg=" in href:
+        m = _DDG_UDDG_RE.search(href)
+        if m:
+            return urllib.parse.unquote(m.group(1))
+    if href.startswith("//"):
+        href = "https:" + href
+    host = (urllib.parse.urlparse(href).hostname or "").lower()
+    if not host or host.endswith("duckduckgo.com"):
+        return None
+    if not href.startswith(("http://", "https://")):
+        return None
+    return href
+
+
+def _parse_ddg_html(html: str) -> list[str]:
+    """DDG HTML yanitindan sonuc URL'lerini cikarir (eski + yeni format)."""
+    urls: list[str] = []
+    seen: set[str] = set()
+    for m in _DDG_RESULT_A_RE.finditer(html):
+        url = _ddg_resolve(m.group(1))
+        if url is None:
+            continue
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        if "duckduckgo.com" in host or "google.com" in host:
+            continue
+        if url not in seen:
+            seen.add(url)
+            urls.append(url)
+    return urls
+
+
+async def _ws_searxng(cfg: dict, query: str, max_results: int, timeout: float) -> list[str]:
+    """SearXNG (lokal metasearch; Google+Bing+DDG birlestirir, JSON API)."""
+    base = str(cfg["discovery"]["searxng_url"]).rstrip("/")
+    async with httpx.AsyncClient(timeout=timeout, headers={"User-Agent": BROWSER_UA}) as client:
+        resp = await client.get(
+            f"{base}/search", params={"q": query, "format": "json"}
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    return [r["url"] for r in data.get("results", []) if r.get("url")]
+
+
+async def _ws_brave(cfg: dict, query: str, max_results: int, timeout: float) -> list[str]:
+    """Brave Search API (resmi; X-Subscription-Token gerekir)."""
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.get(
+            "https://api.search.brave.com/res/v1/web/search",
+            params={"q": query, "count": min(max_results, 20)},
+            headers={
+                "Accept": "application/json",
+                "X-Subscription-Token": cfg["discovery"]["brave_api_key"],
+                "User-Agent": BROWSER_UA,
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    return [
+        r["url"]
+        for r in data.get("web", {}).get("results", [])
+        if r.get("url")
+    ]
+
+
+_WEBSEARCH_BACKENDS = {
+    "google": _ws_google,
+    "duckduckgo": _ws_duckduckgo,
+    "searxng": _ws_searxng,
+    "brave": _ws_brave,
+}
+
+
+async def websearch_discovery(
+    cfg: dict, interpretation: dict, strategy: dict
+) -> tuple[list[dict], str]:
+    """Web arama motorundan tohum URL'leri.
+
+    Donus: (items, backend_adi). items frontier formatinda; oncelik 95 —
+    OSM (90) uzerinde, cunku tohumlar gercek bir arama motorunun ilgililik
+    karariyla secilmistir. Ardindan recursive link kesfi devralir.
+    """
+    d = cfg.get("discovery", {})
+    if not d.get("websearch_enabled", True):
+        return [], "off"
+    backend = _select_websearch_backend(cfg)
+    if backend == "off":
+        return [], "off"
+    query = _websearch_query(interpretation, strategy)
+    if not query:
+        return [], backend
+    fetch = _WEBSEARCH_BACKENDS.get(backend)
+    if fetch is None:
+        return [], "off"
+    max_results = int(d.get("websearch_max_results", 10))
+    timeout = float(d.get("websearch_timeout_seconds", 15))
+    raw_urls = await fetch(cfg, query, max_results, timeout)
+    items: list[dict] = []
+    for url in raw_urls[:max_results]:
+        u = normalize_url(url)
+        if not u:
+            continue
+        dom = registrable_domain(u)
+        if not dom:
+            continue
+        items.append(
+            {
+                "url": u,
+                "domain": dom,
+                "priority": 95.0,
+                "depth": 0,
+                "source": "websearch",
+                "geo_lat": None,
+                "geo_lon": None,
+            }
+        )
+    return items, backend
+
+
+# ---------------------------------------------------------------------------
 # Ana discovery akisi
 # ---------------------------------------------------------------------------
 
@@ -413,10 +619,34 @@ async def run_discovery(
     dbm.emit_event(
         conn,
         "DISCOVERY",
-        data={"message": "Keşif kaynakları sorgulanıyor (OSM / Common Crawl / sitemap)"},
+        data={"message": "Keşif kaynakları sorgulanıyor (web araması / OSM / Common Crawl / sitemap)"},
     )
 
-    summary = {"osm": 0, "commoncrawl": 0, "sitemap": 0, "total_added": 0}
+    summary = {"websearch": 0, "osm": 0, "commoncrawl": 0, "sitemap": 0, "total_added": 0}
+
+    # Web arama tohumlari (en yuksek ilgililik sinyali: gercek bir arama
+    # motorunun konu secimi). Konu disi sitelere (DarkOrbit gibi) siramayi
+    # azaltan ilk etap cozum.
+    ws_items: list[dict] = []
+    ws_backend = "off"
+    if _select_websearch_backend(cfg) != "off":
+        try:
+            ws_items, ws_backend = await websearch_discovery(cfg, interpretation, strategy)
+        except Exception as e:  # noqa: BLE001 - keşif hatası crawl'i durdurmamali
+            dbm.emit_event(conn, "DISCOVERY", data={"error": f"Web arama: {e}"})
+        if ws_items:
+            added = dbm.push_seed_urls(conn, crawl_id, ws_items)
+            summary["websearch"] = added
+            dbm.emit_event(
+                conn,
+                "QUEUE_ADD",
+                data={
+                    "source": "websearch",
+                    "backend": ws_backend,
+                    "count": added,
+                    "message": f"Web aramadan ({ws_backend}) {added} tohum URL eklendi",
+                },
+            )
 
     # OSM (LOCAL kapsamda oncelikli)
     osm_items: list[dict] = []
@@ -434,11 +664,13 @@ async def run_discovery(
                 data={"source": "osm", "count": added, "message": f"OSM'den {added} işletme URL'si eklendi"},
             )
 
-    # Common Crawl (OSM domain'leriyle genisletilmis)
+    # Common Crawl (OSM + web arama domain'leriyle genisletilmis)
     try:
-        osm_domains = sorted({it["domain"] for it in osm_items})
+        seed_domains = sorted(
+            {it["domain"] for it in osm_items} | {it["domain"] for it in ws_items}
+        )
         cc_items = await commoncrawl_discovery(
-            cfg, interpretation, strategy, seed_domains=osm_domains
+            cfg, interpretation, strategy, seed_domains=seed_domains
         )
     except Exception as e:  # noqa: BLE001
         cc_items = []
@@ -452,19 +684,19 @@ async def run_discovery(
             data={"source": "commoncrawl", "count": added, "message": f"Common Crawl'dan {added} aday URL eklendi"},
         )
 
-    # Sitemap: OSM'den gelen domain'ler icin (ilk 10)
-    osm_domains: list[str] = []
+    # Sitemap: OSM + web aramadan gelen domain'ler icin (ilk 10)
+    seed_domains: list[str] = []
     try:
         rows = conn.execute(
-            "SELECT DISTINCT domain FROM frontier WHERE crawl_id = ? AND source = 'osm' LIMIT 10",
+            "SELECT DISTINCT domain FROM frontier WHERE crawl_id = ? AND source IN ('osm', 'websearch') LIMIT 10",
             (crawl_id,),
         ).fetchall()
-        osm_domains = [r["domain"] for r in rows]
+        seed_domains = [r["domain"] for r in rows]
     except Exception:  # noqa: BLE001
         pass
-    if osm_domains:
+    if seed_domains:
         try:
-            sm_items = await sitemap_discovery(osm_domains, max_urls=300)
+            sm_items = await sitemap_discovery(seed_domains, max_urls=300)
         except Exception:  # noqa: BLE001
             sm_items = []
         if sm_items:
@@ -489,7 +721,9 @@ async def run_discovery(
             },
         )
 
-    summary["total_added"] = summary["osm"] + summary["commoncrawl"] + summary["sitemap"]
+    summary["total_added"] = (
+        summary["websearch"] + summary["osm"] + summary["commoncrawl"] + summary["sitemap"]
+    )
     dbm.emit_event(
         conn,
         "DISCOVERY",
